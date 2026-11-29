@@ -8,6 +8,9 @@ Lee los bytes MIDI crudos que manda tu microcontrolador (ESP32, Arduino, Teensy,
 
 ## 🎯 El problema que resuelve
 
+<img width="1005" height="853" alt="image" src="https://github.com/user-attachments/assets/c7beb7ef-0a2c-452b-b0e8-2d945ba880d9" />
+
+
 Hairless MIDI → Serial Bridge es la herramienta clásica para conectar placas que mandan MIDI por USB-CDC. Pero:
 
 - Hay que **descargarla e instalarla**
