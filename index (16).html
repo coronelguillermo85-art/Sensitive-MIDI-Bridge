@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sensitive Bridge — puente serie a MIDI</title>
+<meta name="theme-color" content="#02060f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23061a3a'/%3E%3Cpath d='M15 50h22l8-22 10 44 8-22h22' fill='none' stroke='%233df0ff' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ln:#133a70;--ice:#dff6ff;--cy:#3df0ff;--bl:#2f7bff;--mu:#6f93bf;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));color:var(--ice);font:600 15px/1.35 'Rajdhani',system-ui,sans-serif;background:radial-gradient(1000px 560px at 50% -15%,#0e3f9566,transparent 62%),radial-gradient(800px 500px at 100% 100%,#00d9ff1f,transparent 60%),linear-gradient(#02060f,#030b1c);background-attachment:fixed;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#3d8bff0a 0 1px,transparent 1px 38px),repeating-linear-gradient(90deg,#3d8bff0a 0 1px,transparent 1px 38px)}
+.wrap{position:relative;max-width:980px;margin:0 auto;display:grid;gap:14px}
+h1,h2,.btn,summary{font-family:'Orbitron',system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+h1{font-size:clamp(20px,4vw,28px);letter-spacing:.14em;background:linear-gradient(90deg,#fff,var(--cy) 40%,var(--bl));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 30px #3df0ff55}
+h1 small{display:block;font:500 9px 'Orbitron';letter-spacing:.4em;-webkit-text-fill-color:var(--mu);margin-top:3px}
+h2{font-size:11px;letter-spacing:.22em;color:var(--mu);margin-bottom:12px}
+.panel{border:1px solid #1a4a8f;border-radius:20px;padding:16px 18px;background:linear-gradient(160deg,#0a1c40cc,#050d20cc);box-shadow:0 20px 60px -30px #1b6bff88,inset 0 1px 0 #3d8bff33}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}}
+.col{display:grid;gap:12px;align-content:start}
+label{display:grid;gap:5px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+select{background:#050d1f;color:var(--ice);border:1px solid var(--ln);border-radius:10px;padding:10px;font:inherit;font-size:14px;text-transform:none;letter-spacing:0;width:100%}
+.chk{display:flex;align-items:center;gap:9px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ice);cursor:pointer}
+.chk input{accent-color:var(--cy);width:17px;height:17px}
+.btn{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--ice);background:#08183a;border:1px solid #17407a;border-radius:12px;padding:12px 14px;cursor:pointer;transition:.12s;touch-action:manipulation}
+.btn:hover{border-color:var(--cy);box-shadow:0 0 14px -4px var(--cy)}
+.btn:active{background:var(--cy);color:#021022}
+.btn.pri{background:linear-gradient(90deg,var(--cy),var(--bl));color:#021022;border:0;box-shadow:0 0 20px -4px var(--cy)}
+.btn.off{border-color:#ff5c8a;color:#ffc0d2}
+.stat{display:flex;gap:8px;align-items:center;font:500 11px 'Orbitron';letter-spacing:.08em;color:var(--mu);border:1px solid var(--ln);border-radius:99px;padding:8px 14px;background:#06112a}
+.stat i{width:8px;height:8px;border-radius:50%;background:#2a4a78}
+.stat.on{color:#9ff7ff}.stat.on i{background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.bridge{font:700 12px 'Orbitron';letter-spacing:.12em;color:var(--ice)}
+.leds{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font:500 10px 'Orbitron';letter-spacing:.18em;color:var(--mu)}
+.led{display:inline-block;width:10px;height:10px;border-radius:50%;background:#12315e;margin-right:6px;vertical-align:-1px;transition:background .08s,box-shadow .08s}
+.led.on{background:var(--cy);box-shadow:0 0 12px var(--cy)}
+.led.ok{background:#3dffa0;box-shadow:0 0 10px #3dffa0}
+#meter{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+@media (min-width:700px){#meter{grid-template-columns:repeat(16,1fr)}}
+.m{--c:#3df0ff;--v:0;height:46px;border-radius:9px;border:1px solid color-mix(in srgb,var(--c) 40%,#0b2347);background:radial-gradient(120% 120% at 30% 20%,color-mix(in srgb,var(--c) 16%,#0a1a38),#050d1f 70%);display:grid;place-items:center;font:500 8px 'Orbitron';color:var(--mu);letter-spacing:.04em;transition:box-shadow .25s,background .25s}
+.m.on{background:var(--c);color:#021022;box-shadow:0 0 calc(10px + 24px*var(--v)) var(--c);transition:none}
+.logh{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.logh .opts{display:flex;flex-wrap:wrap;gap:6px 16px}
+.logh .btn{padding:8px 12px}
+#log{height:300px;overflow:auto;background:#020a18;border:1px solid #0f3a6e;border-radius:12px;padding:10px 12px;font:500 12px/1.55 'JetBrains Mono',ui-monospace,monospace;color:#7ff3ff;box-shadow:inset 0 0 24px #0a3a8a55;white-space:pre}
+#log .cc{color:#7fa8ff}#log .sys{color:#5f84b0}#log .off{color:#4d7bb0}#log .err{color:#ff8fae}#log .test{color:#fff}
+.help{font-size:13px;color:var(--mu);line-height:1.65}.help b{color:var(--ice)}
+.warn{border-color:#ff5c8a;color:#ffc0d2}
+details.panel{padding:12px 18px}summary{cursor:pointer;font-size:11px;letter-spacing:.2em;color:var(--mu)}
+details .help{margin-top:12px}
+@media (max-width:520px){.panel{padding:14px}#log{height:240px;font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SENSITIVE BRIDGE<small>PUENTE SERIE ⇄ MIDI · SIN HAIRLESS</small></h1>
+    <div class="stat" id="stat"><i></i><span>Desconectado</span></div>
+  </header>
+
+  <section class="panel warn" id="warn" hidden>
+    Este navegador no tiene <b>Web Serial</b>. Abrí esta página en <b>Chrome o Edge en una computadora</b> (con HTTPS, por ejemplo desde Vercel).
+  </section>
+
+  <section class="panel grid2">
+    <div class="col">
+      <h2>1 · PUERTO SERIE (LA PLACA)</h2>
+      <button class="btn pri" id="btnSer">ELEGIR PUERTO</button>
+      <label>Velocidad (baud)
+        <select id="baud"><option>115200</option><option>31250</option><option>9600</option><option>38400</option><option>57600</option><option>230400</option><option>460800</option><option>921600</option></select>
+      </label>
+      <label class="chk"><input type="checkbox" id="dtr">DTR/RTS activos al abrir</label>
+      <label class="chk"><input type="checkbox" id="auto">Reconectar solo la placa ya autorizada</label>
+    </div>
+    <div class="col">
+      <h2>2 · MIDI</h2>
+      <button class="btn" id="btnMidi">ACTIVAR MIDI</button>
+      <label>Salida MIDI (hacia loopMIDI o tu DAW)<select id="selOut"><option value="">— ninguna —</option></select></label>
+      <label>Entrada MIDI (hacia la placa, opcional)<select id="selIn"><option value="">— ninguna —</option></select></label>
+      <label>Forzar canal MIDI<select id="ch"></select></label>
+    </div>
+  </section>
+
+  <section class="panel bar">
+    <label class="chk bridge"><input type="checkbox" id="bridge">PUENTE ACTIVO</label>
+    <div class="leds">
+      <span><i class="led" id="lSer"></i>SERIE</span>
+      <span><i class="led" id="lOut"></i>MIDI OUT</span>
+      <span><i class="led" id="lHb"></i><span id="hbTxt">LATIDO —</span></span>
+    </div>
+    <button class="btn" id="btnTest">NOTA DE PRUEBA</button>
+  </section>
+
+  <section class="panel"><div id="meter"></div></section>
+
+  <section class="panel">
+    <div class="logh">
+      <h2 style="margin:0">MENSAJES</h2>
+      <div class="opts">
+        <label class="chk"><input type="checkbox" id="oOff">Note Off</label>
+        <label class="chk"><input type="checkbox" id="oHb">Latido (CC 119)</label>
+        <label class="chk"><input type="checkbox" id="oFhb">No reenviar el latido</label>
+      </div>
+      <div><button class="btn" id="btnPause">PAUSA</button> <button class="btn" id="btnClr">LIMPIAR</button></div>
+    </div>
+    <div id="log"></div>
+  </section>
+
+  <details class="panel">
+    <summary>AYUDA</summary>
+    <div class="help">
+      <b>Qué reemplaza:</b> a Hairless. Lee los bytes MIDI crudos que manda tu placa por USB y los entrega como MIDI al navegador, que los pasa a un puerto de salida.<br>
+      <b>Lo que sigue haciendo falta:</b> <b>loopMIDI</b> (o similar). El navegador no puede crear puertos MIDI virtuales; con loopMIDI creás uno y lo elegís como <b>Salida MIDI</b> para que Reaper lo vea como entrada.<br>
+      <b>Pasos:</b> 1) cerrá Hairless y el Monitor Serie del Arduino IDE (el puerto no se comparte) · 2) <b>Elegir puerto</b> y seleccioná la placa · 3) <b>Activar MIDI</b> y elegí tu puerto de loopMIDI · 4) dejá <b>Puente activo</b> tildado.<br>
+      <b>Si la placa se reinicia al conectar:</b> probá destildar o tildar «DTR/RTS activos», o apretá RESET una vez.<br>
+      <b>Forzar canal:</b> si tu VST solo escucha el canal 1, ponelo acá sin tocar el sketch.<br>
+      <b>Latido:</b> el sketch manda el CC 119 cada medio segundo. Acá sirve para saber que la placa sigue enchufada; por defecto no se reenvía al DAW.
+    </div>
+  </details>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const DR=['KICK','RIM','SNARE','CLAP','SNARE 2','TOM L','HAT C','TOM M','HAT P','TOM H','HAT O','COWBELL','CRASH','RIDE','SHAKER','808'];
+const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nn=n=>NN[n%12]+(Math.floor(n/12)-1);
+let cfg={baud:'115200',ch:0,fhb:true,oOff:false,oHb:false,dtr:true,auto:true,bridge:true,out:'',in:''};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('sbridge')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('sbridge',JSON.stringify(cfg))}catch(e){}};
+
+/* ── interfaz base ── */
+$('ch').innerHTML='<option value="0">— sin cambio —</option>'+Array.from({length:16},(_,i)=>`<option value="${i+1}">Canal ${i+1}</option>`).join('');
+$('baud').value=cfg.baud;$('ch').value=cfg.ch;$('dtr').checked=cfg.dtr;$('auto').checked=cfg.auto;$('bridge').checked=cfg.bridge;
+$('oOff').checked=cfg.oOff;$('oHb').checked=cfg.oHb;$('oFhb').checked=cfg.fhb;
+const bind=(id,key,fn)=>$(id).addEventListener('change',e=>{cfg[key]=fn(e.target);save()});
+bind('baud','baud',t=>t.value);bind('ch','ch',t=>+t.value);bind('dtr','dtr',t=>t.checked);bind('auto','auto',t=>t.checked);
+bind('bridge','bridge',t=>t.checked);bind('oOff','oOff',t=>t.checked);bind('oHb','oHb',t=>t.checked);bind('oFhb','fhb',t=>t.checked);
+if(!('serial' in navigator))$('warn').hidden=false;
+const meter=[];
+DR.forEach((n,i)=>{const d=document.createElement('div');d.className='m';d.style.setProperty('--c',`hsl(${190+i*4.5} 100% 62%)`);d.textContent=n;$('meter').appendChild(d);meter.push(d)});
+function setStat(t,on){$('stat').classList.toggle('on',!!on);$('stat').querySelector('span').textContent=t}
+function led(id){const e=$(id);e.classList.add('on');clearTimeout(e.t);e.t=setTimeout(()=>e.classList.remove('on'),90)}
+function pad(n,v){const m=meter[n-36];if(!m)return;m.style.setProperty('--v',v/127);m.classList.add('on');clearTimeout(m.t);m.t=setTimeout(()=>m.classList.remove('on'),130)}
+
+/* ── log ── */
+const L=$('log'),t0=performance.now();let paused=false;
+function addLog(text,cls){
+  if(paused)return;
+  const d=document.createElement('div');if(cls)d.className=cls;
+  d.textContent='+'+((performance.now()-t0)/1000).toFixed(2).padStart(7)+'  '+text;L.appendChild(d);
+  while(L.childElementCount>300)L.firstChild.remove();
+  L.scrollTop=L.scrollHeight;
+}
+$('btnClr').onclick=()=>{L.innerHTML=''};
+$('btnPause').onclick=()=>{paused=!paused;$('btnPause').textContent=paused?'SEGUIR':'PAUSA';$('btnPause').classList.toggle('off',paused)};
+const RT={0xF8:'Clock',0xFA:'Start',0xFB:'Continue',0xFC:'Stop',0xFE:'Active Sensing',0xFF:'Reset'};
+function fmt(m){
+  const s=m[0],t=s&0xF0,c=(s&15)+1;
+  if(s>=0xF8)return RT[s]||'Tiempo real';
+  if(s===0xF0)return 'SysEx ('+m.length+' bytes)';
+  if(t===0x90&&m[2]>0)return `Ch ${c}  Note On   ${m[1]} ${nn(m[1])}${DR[m[1]-36]?' · '+DR[m[1]-36]:''}  vel ${m[2]}`;
+  if(t===0x80||t===0x90)return `Ch ${c}  Note Off  ${m[1]} ${nn(m[1])}`;
+  if(t===0xB0)return `Ch ${c}  CC ${m[1]} = ${m[2]}`;
+  if(t===0xE0)return `Ch ${c}  Pitch Bend ${((m[2]<<7)|m[1])-8192}`;
+  if(t===0xC0)return `Ch ${c}  Program ${m[1]}`;
+  if(t===0xD0)return `Ch ${c}  Channel Pressure ${m[1]}`;
+  if(t===0xA0)return `Ch ${c}  Poly Pressure ${m[1]} = ${m[2]}`;
+  return m.join(' ');
+}
+
+/* ── MIDI ── */
+let midi,out=null,inp=null,hbT=0;
+async function initMidi(){
+  if(!navigator.requestMIDIAccess){setStat('Este navegador no soporta Web MIDI',false);return}
+  try{midi=await navigator.requestMIDIAccess();midi.onstatechange=listMidi;listMidi();$('btnMidi').textContent='MIDI ACTIVO'}
+  catch(e){addLog('Permiso MIDI denegado','err')}
+}
+function fillSel(sel,ports,key){
+  const list=[...ports.values()].filter(p=>p.state==='connected');
+  sel.innerHTML='<option value="">— ninguna —</option>'+list.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  const want=list.find(p=>p.id===cfg[key])||list.find(p=>p.name===cfg[key+'N'])||(key==='out'?list.find(p=>/loop/i.test(p.name)):null);
+  if(want)sel.value=want.id;
+}
+function listMidi(){
+  fillSel($('selOut'),midi.outputs,'out');fillSel($('selIn'),midi.inputs,'in');
+  pickMidi();
+}
+function pickMidi(){
+  out=midi.outputs.get($('selOut').value)||null;
+  midi.inputs.forEach(i=>i.onmidimessage=null);
+  inp=midi.inputs.get($('selIn').value)||null;
+  if(inp)inp.onmidimessage=e=>{if(writer&&cfg.bridge){writer.write(new Uint8Array(e.data)).catch(()=>{})}};
+  cfg.out=out?out.id:'';cfg.outN=out?out.name:'';cfg.in=inp?inp.id:'';cfg.inN=inp?inp.name:'';save();
+}
+$('selOut').onchange=pickMidi;$('selIn').onchange=pickMidi;$('btnMidi').onclick=initMidi;
+function allOff(){if(!out)return;try{for(let c=0;c<16;c++)out.send([0xB0|c,123,0])}catch(e){}}
+
+/* ── parser de bytes MIDI (con running status, tiempo real y SysEx) ── */
+// PARSER-START
+let run=0,buf=[],sysex=false;
+const LEN={0x80:2,0x90:2,0xA0:2,0xB0:2,0xC0:1,0xD0:1,0xE0:2};
+function feed(bytes){
+  for(const b of bytes){
+    if(b>=0xF8){emit([b]);continue}
+    if(b&0x80){
+      if(b===0xF0){sysex=true;buf=[b];run=0;continue}
+      if(b===0xF7){if(sysex){buf.push(b);emit(buf)}sysex=false;buf=[];continue}
+      if(b>=0xF1){run=0;buf=[];sysex=false;if(b===0xF6)emit([b]);continue}
+      sysex=false;run=b;buf=[b];continue;
+    }
+    if(sysex){buf.push(b);continue}
+    if(!run)continue;
+    if(buf.length===0)buf=[run];
+    buf.push(b);
+    if(buf.length===LEN[run&0xF0]+1){emit(buf);buf=[]}
+  }
+}
+// PARSER-END
+function emit(m){
+  m=m.slice();
+  if(m[0]<0xF0&&cfg.ch>0)m[0]=(m[0]&0xF0)|(cfg.ch-1);
+  const t=m[0]&0xF0,isHb=t===0xB0&&m[1]===119;
+  if(isHb){hbT=performance.now()}
+  led('lSer');
+  if(cfg.bridge&&out&&!(isHb&&cfg.fhb)){try{out.send(m);led('lOut')}catch(e){addLog('No se pudo enviar: '+e.message,'err')}}
+  const off=t===0x80||(t===0x90&&m[2]===0);
+  if(t===0x90&&m[2]>0)pad(m[1],m[2]);
+  if((isHb&&!cfg.oHb)||(off&&!cfg.oOff)||m[0]===0xFE)return;
+  addLog(fmt(m),t===0xB0?'cc':m[0]>=0xF0?'sys':off?'off':'');
+}
+setInterval(()=>{
+  const ago=performance.now()-hbT,ok=hbT&&ago<1600;
+  $('lHb').classList.toggle('ok',!!ok);
+  $('hbTxt').textContent=!hbT?'LATIDO —':ok?'LATIDO OK':'PLACA SIN SEÑAL';
+  if(port&&hbT&&!ok&&!lostWarned){lostWarned=true;setStat('Puerto abierto · la placa no manda latido',false);addLog('La placa dejó de mandar latido','err')}
+  if(ok&&lostWarned){lostWarned=false;setStat('Conectado · '+portName,true)}
+},400);
+let lostWarned=false;
+
+/* ── Web Serial ── */
+let port=null,reader=null,writer=null,reading=false,portName='';
+async function openPort(p){
+  try{
+    await p.open({baudRate:+cfg.baud});
+    try{await p.setSignals({dataTerminalReady:!!cfg.dtr,requestToSend:!!cfg.dtr})}catch(e){}
+    port=p;writer=p.writable.getWriter();reading=true;
+    const i=p.getInfo?p.getInfo():{};
+    portName=(i.usbVendorId?'USB '+i.usbVendorId.toString(16).toUpperCase()+':'+(i.usbProductId||0).toString(16).toUpperCase():'puerto serie')+' · '+cfg.baud;
+    run=0;buf=[];sysex=false;hbT=0;lostWarned=false;
+    $('btnSer').textContent='DESCONECTAR';$('btnSer').classList.remove('pri');$('btnSer').classList.add('off');
+    setStat('Conectado · '+portName,true);addLog('Puerto abierto ('+portName+')','sys');
+    readLoop();
+  }catch(e){addLog('No se pudo abrir el puerto: '+e.message+' (¿lo tiene abierto Hairless o el Monitor Serie?)','err');setStat('Error al abrir el puerto',false)}
+}
+async function readLoop(){
+  while(port&&port.readable&&reading){
+    reader=port.readable.getReader();
+    try{while(true){const {value,done}=await reader.read();if(done)break;if(value)feed(value)}}
+    catch(e){if(reading)addLog('Error de lectura: '+e.message,'err')}
+    finally{try{reader.releaseLock()}catch(e){}}
+  }
+  if(reading)closePort('Puerto cerrado');
+}
+async function closePort(msg){
+  reading=false;
+  try{await reader?.cancel()}catch(e){}
+  try{writer?.releaseLock()}catch(e){}
+  try{await port?.close()}catch(e){}
+  port=null;writer=null;reader=null;allOff();
+  $('btnSer').textContent='ELEGIR PUERTO';$('btnSer').classList.add('pri');$('btnSer').classList.remove('off');
+  hbT=0;setStat(msg||'Desconectado',false);addLog(msg||'Desconectado','sys');
+}
+$('btnSer').onclick=async()=>{
+  if(port){closePort('Desconectado');return}
+  try{const p=await navigator.serial.requestPort();await openPort(p)}
+  catch(e){if(e.name!=='NotFoundError')addLog('Error: '+e.message,'err')}
+};
+if('serial' in navigator){
+  navigator.serial.addEventListener('disconnect',e=>{if(e.target===port)closePort('Placa desenchufada')});
+  navigator.serial.addEventListener('connect',async e=>{if(cfg.auto&&!port)openPort(e.target)});
+  navigator.serial.getPorts().then(ps=>{if(cfg.auto&&ps.length&&!port)openPort(ps[0])}).catch(()=>{});
+}
+
+/* ── nota de prueba ── */
+$('btnTest').onclick=()=>{
+  const c=cfg.ch>0?cfg.ch-1:9;
+  if(!out){addLog('Elegí una salida MIDI primero','err');return}
+  out.send([0x90|c,36,110]);out.send([0x80|c,36,0],performance.now()+120);
+  led('lOut');pad(36,110);addLog(`TEST → Ch ${c+1}  Note On 36 C2 · KICK`,'test');
+};
+if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'midi'}).then(r=>{if(r.state==='granted')initMidi()}).catch(()=>{});
+</script>
+</body>
+</html>
