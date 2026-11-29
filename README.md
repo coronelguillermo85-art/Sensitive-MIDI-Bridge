@@ -21,6 +21,8 @@ Hairless MIDI → Serial Bridge es la herramienta clásica para conectar placas 
 - No tiene heartbeat para saber si la placa sigue viva
 - No permite forzar canal
 
+- https://midi-web-bridge.vercel.app/
+
 **Sensitive Bridge** reemplaza todo eso con **una sola pestaña del navegador**. Cero instalación. Cero drivers. Cero fricción.
 
 ---
